@@ -9,12 +9,15 @@
 <body>
 <header class="top">
   <div class="wrap">
-    <h1>Forecast, Plan, Evaluate, Improve</h1>
-    <p class="lead">Does the forecast with the lowest MAPE give the production plan with the highest profit?
-      Load a monthly demand series and this tool runs the whole chain: three forecasts, one aggregate plan per forecast,
-      the plans tested against the actual demand, one improvement, and the same errors in an EOQ warehouse.</p>
+    <h1>Manufacturing Production Tool</h1>
+    <p class="lead">Forecast demand, plan production against capacity, test the plan against what really happened, and decide what to build next.
+      Load a monthly demand series: the tool runs three forecasts, one aggregate plan per forecast, the month-by-month test, one improvement and an EOQ comparison,
+      then lets you trace any number, change one condition at a time, and plan the coming months.</p>
   </div>
 </header>
+<nav class="nav"><div class="wrap">
+  <a href="#sec-data">Data</a><a href="#sec-ask">Questions</a><a href="#sec-s1">1 Forecast</a><a href="#sec-s2">2 Plan</a><a href="#sec-s3">3 Evaluate</a><a href="#sec-s4">4 Improve</a><a href="#sec-oq">Open question</a><a href="#sec-trace">Trace</a><a href="#sec-whatif">What if</a><a href="#sec-sens">Sensitivity</a><a href="#sec-next">Next plan</a>
+</div></nav>
 
 <main class="wrap">
 
@@ -48,20 +51,31 @@
         <fieldset>
           <legend>Neural network (third forecast)</legend>
           <div class="netopts">
-            <label class="radio"><input type="radio" name="net" value="none" checked> Leave out</label>
-            <label class="radio"><input type="radio" name="net" value="train"> Train here (12 lags + month, 2×64 ReLU)</label>
+            <label class="radio"><input type="radio" name="net" value="none"> Leave out</label>
+            <label class="radio"><input type="radio" name="net" value="train" checked> Train here (12 lags + month, 2×64 ReLU)</label>
             <label class="radio"><input type="radio" name="net" value="file"> Use my network_forecast.csv
               <input type="file" id="netfile" accept=".csv,.txt" hidden></label>
           </div>
           <p id="net-info" class="hint"></p>
         </fieldset>
         <button type="button" id="btn-run" class="primary">Run all steps</button>
+        <fieldset class="hidden-eoq">
+          <legend>Warehouse (open question)</legend>
+          <label>Setup cost per order A ($)<input type="number" id="eoq-a" value="400" min="0" step="10"></label>
+          <label>Holding h ($/unit-month)<input type="number" id="eoq-h" value="5" min="0" step="0.5"></label>
+        </fieldset>
       </div>
     </div>
     <div id="chart-series" class="chart"></div>
   </section>
 
   <div id="results" hidden>
+    <section class="card ask" id="sec-ask">
+      <h2><span class="num">Q</span> Ask the tool</h2>
+      <p class="note">The three kinds of question a manager (or a professor) asks about a plan, written from your own results. Click one to jump to its answer.</p>
+      <div id="ask-list" class="qgrid"></div>
+    </section>
+
     <section class="card" id="sec-s1">
       <h2><span class="num">1</span> Forecast</h2>
       <p class="takeaway" id="s1-take"></p>
@@ -113,21 +127,82 @@
     <section class="card" id="sec-oq">
       <h2><span class="num">?</span> Open question: the same forecasts in an EOQ warehouse</h2>
       <div class="inline">
-        <label>Setup cost per order A ($)<input type="number" id="eoq-a" value="400" min="0" step="10"></label>
-        <label>Holding h ($/unit-month)<input type="number" id="eoq-h" value="5" min="0" step="0.5"></label>
+        <span class="note">A warehouse orders lots of Q units (setup A per order, h per unit-month, no capacity limit, demand treated as constant). Change A or h above, then</span>
         <button type="button" id="btn-oq" class="ghost">Update</button>
       </div>
       <p class="takeaway" id="oq-take"></p>
       <div class="grid2">
-        <div id="tbl-oq"></div>
+        <div><h3>(a) Lot sizes</h3><div id="oq-a"></div></div>
+        <div><h3>(b) Cost of the forecast error in the warehouse</h3><div id="oq-b"></div></div>
+      </div>
+      <h3>(c) Compare with the production plan</h3>
+      <div class="grid2">
+        <div id="oq-c"></div>
         <div id="chart-oq" class="chart"></div>
       </div>
-      <div id="oq-why" class="why"></div>
+      <div id="oq-d" class="why"></div>
     </section>
 
-    <section class="card">
+  </div>
+
+  <div id="tools" hidden>
+    <h2 class="band">Production manager tools</h2>
+
+    <section class="card" id="sec-trace">
+      <h2><span class="num">5</span> Trace any number: how was it obtained, and why does it have that value?</h2>
+      <div class="inline">
+        <label>Plan <select id="tr-plan"></select></label>
+        <label>Month <select id="tr-month"></select></label>
+      </div>
+      <div id="tr-out" class="tgrid"></div>
+    </section>
+
+    <section class="card" id="sec-whatif">
+      <h2><span class="num">6</span> What if one condition changes?</h2>
+      <p class="note">Change one thing and see every plan again: production, sales, lost sales, inventory, profit, cost of the forecast error and the warehouse.</p>
+      <div class="inline">
+        <label>Condition <select id="wi-cond"></select></label>
+        <label id="wi-month-l" hidden>Month <select id="wi-month"></select></label>
+        <label>New value <input type="number" id="wi-val" step="any"></label>
+        <span id="wi-now" class="note"></span>
+        <button type="button" id="btn-wi" class="ghost">Compare</button>
+      </div>
+      <div id="wi-presets" class="chips"></div>
+      <div id="wi-out"></div>
+    </section>
+
+    <section class="card" id="sec-sens">
+      <h2><span class="num">7</span> Sensitivity: how much do capacity and the buffer matter?</h2>
+      <div class="grid2 even">
+        <div><h3>Profit with actual demand as capacity changes (±20%)</h3><div id="chart-sens-cap" class="chart"></div></div>
+        <div><h3>Cost of the forecast error as the buffer p changes</h3><div id="chart-sens-buf" class="chart"></div></div>
+      </div>
+      <div id="sens-take" class="why"></div>
+    </section>
+
+    <section class="card" id="sec-next">
+      <h2><span class="num">8</span> Next production plan: what should the plant build?</h2>
+      <p class="note" id="nx-intro"></p>
+      <div class="inline">
+        <label>Forecast <select id="nx-method"></select></label>
+        <label>Months <input type="number" id="nx-h" min="2" max="24" step="1"></label>
+        <label>Stock on hand (units) <input type="number" id="nx-inv" value="0" min="0" step="1"></label>
+        <label>Buffer <select id="nx-bmode"><option value="hist">from history (critical fractile)</option><option value="manual">set by hand</option></select></label>
+        <label id="nx-p-l" hidden>p (%) <input type="number" id="nx-p" value="5" min="0" max="50" step="0.5"></label>
+        <button type="button" id="btn-nx" class="primary small">Make the plan</button>
+      </div>
+      <p class="takeaway" id="nx-take"></p>
+      <div id="tbl-nx"></div>
+      <div class="grid2">
+        <div><h3>Production against capacity</h3><div id="chart-nx" class="chart"></div></div>
+        <div><h3>Risk: the same plan if demand comes in different</h3><div id="tbl-nx-risk"></div></div>
+      </div>
+      <button type="button" id="btn-nx-csv" class="ghost" hidden>Download the production schedule (CSV)</button>
+    </section>
+
+<section class="card">
       <h2>Download</h2>
-      <button type="button" id="btn-csv" class="ghost">Download all results (CSV)</button>
+      <button type="button" id="btn-csv" class="ghost">Download all results of steps 1–4 (CSV)</button>
     </section>
   </div>
 </main>
@@ -135,7 +210,7 @@
 <footer class="wrap foot">
   <p>Methods: double and triple exponential smoothing (Holt, Winters), a small feed-forward network, the aggregate planning LP
   (solved here with a simplex method), month-by-month evaluation, the critical fractile p/(p+h), and EOQ.
-  Everything runs in your browser; your file is not uploaded anywhere.</p>
+  Everything runs in your browser; your file is not uploaded anywhere. Built by Diego Bethancourth from the MFG 510 (Arizona State University) group project.</p>
 </footer>
 
 <script src="js/engine.js"></script>

@@ -13,7 +13,19 @@ Load a monthly demand series and the page runs the whole chain in your browser:
 | 2 · Plan | The aggregate planning LP is solved once per forecast: maximize p·ΣSₜ − h·ΣIₜ subject to Sₜ ≤ dₜ, Xₜ ≤ C, Iₜ = Iₜ₋₁ + Xₜ − Sₜ. The page shows which forecast months are above capacity and where the plan builds them ahead. |
 | 3 · Evaluate | Each plan's production is kept fixed and tested against the actual demand month by month: sales, lost sales, inventory, profit, and the cost of the forecast error compared with the best possible plan (LP with dₜ = Aₜ). |
 | 4 · Improve | Plan for slightly more demand, dₜ = (1 + p)·fₜ. p comes from history: the method is backtested from earlier forecast origins and p is the p/(p+h) percentile of the errors (critical fractile). |
-| Open question | The same forecasts in an EOQ warehouse: Q = √(2AD/h), C(Q) = hQ/2 + A·Dₐ/Q, cost of the error in dollars and percent, and how wrong the forecast mean would have to be for the warehouse to lose as much as the plan. |
+| Open question | The same forecasts in an EOQ warehouse, in four parts: (a) lot sizes Q = √(2AD/h) and Q*; (b) C(Q) = hQ/2 + A·Dₐ/Q and the cost of the error, checked with ½(Q/Q* + Q*/Q); (c) side by side with the plan, in dollars and percent; (d) the explanation with four calculations: how wrong D_f would have to be, the warehouse cost curve against each plan's cost, net vs gross error, and where the plan's cost comes from. |
+
+## Production manager tools
+
+The four steps answer "which forecast gives the best plan?". A production manager also needs to explain the plan and decide what to build next, so the page adds:
+
+| Tool | What it answers |
+|---|---|
+| Ask the tool | Writes the three kinds of question a manager or a professor asks (how a number was obtained, why it has that value, what would change if one condition changed) from your own results. Each one links to its answer. |
+| 5 · Trace any number | Pick a plan and a month: how its demand was forecast (DES level and trend, TES level, trend and season factor, or the network's 12 inputs, showing which ones are its own earlier forecasts), why the plan makes that Xₜ (made for the month, built ahead for a later month, served from stock, capacity binding), what happened with the actual demand, and what the month is worth in dollars against the best plan. |
+| 6 · What if | Change one condition (capacity, profit per unit, holding cost, starting stock, demand in one month or every month, the buffer, a smoothing constant, the warehouse setup cost). Every plan is solved again; the page shows profit, lost sales, inventory and cost of the error before and after, the change split into sales and holding dollars, the production that moved, and why. |
+| 7 · Sensitivity | Profit as capacity moves ±20% (what one more unit of capacity is worth), and the cost of the forecast error for every buffer from 0% to 15%. |
+| 8 · Next production plan | Uses all the data to plan the months after it: forecast, buffer from the backtest, production against capacity, what is built ahead and for which month, planned inventory and profit, and the same plan tested at low, typical and high demand (10th, 50th and 90th percentile of the backtest errors). Downloads the schedule as a CSV. |
 
 Everything runs client-side. Your file never leaves your computer.
 

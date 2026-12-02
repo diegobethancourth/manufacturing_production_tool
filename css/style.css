@@ -50,3 +50,31 @@ td.lo { color: var(--red); font-weight: 700; }
 .why p { margin: 4px 0; }
 .foot { color: var(--muted); font-size: 13px; padding-bottom: 30px; }
 .swatch { display: inline-block; width: 11px; height: 11px; border-radius: 2px; vertical-align: -1px; margin-right: 4px; }
+.nav { position: sticky; top: 0; z-index: 5; background: #fff; border-bottom: 1px solid var(--line); box-shadow: 0 1px 4px rgba(0,0,0,.05); }
+.nav .wrap { display: flex; flex-wrap: wrap; gap: 4px 16px; padding-top: 8px; padding-bottom: 8px; font-size: 13.5px; }
+.nav a { color: var(--maroon); text-decoration: none; font-weight: 600; }
+.nav a:hover { text-decoration: underline; }
+h3 { font-size: 15px; margin: 10px 0 6px; color: var(--ink); }
+h4 { font-size: 14px; margin: 14px 0 6px; color: var(--maroon); }
+.band { margin: 34px 0 0; padding: 10px 16px; background: var(--maroon); color: #fff; border-radius: 10px; font-size: 19px; border-bottom: 4px solid var(--gold); }
+.ask { border: 2px solid var(--gold); }
+.qgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+@media (max-width: 900px) { .qgrid { grid-template-columns: 1fr; } }
+.qcol h3 { color: var(--maroon); margin-top: 0; }
+button.q { display: block; width: 100%; text-align: left; background: #fbfaf6; border: 1px solid #e8dfc4; margin: 0 0 8px; padding: 8px 11px; font-size: 14px; line-height: 1.35; }
+button.q:hover { background: #fff2c2; border-color: var(--gold); }
+.tgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 900px) { .tgrid { grid-template-columns: 1fr; } }
+.tcard { border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; background: #fff; font-size: 14px; }
+.tcard h4 { margin-top: 2px; }
+.tcard p { margin: 5px 0; }
+.tcard table { font-size: 12.5px; }
+.formula { font-family: "Cambria Math", Cambria, Georgia, serif; background: #faf8f2; border-left: 3px solid var(--gold); padding: 4px 10px; }
+p.lo, span.lo { color: var(--red); font-weight: 600; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }
+button.chip { background: #f4f4f4; border: 1px solid #ccc; border-radius: 16px; padding: 4px 12px; font-size: 13px; }
+button.chip:hover { background: #fff2c2; border-color: var(--gold); }
+.primary.small { width: auto; font-size: 14px; padding: 7px 16px; }
+.grid2.even { grid-template-columns: 1fr 1fr; }
+.why ul { margin: 6px 0 2px; padding-left: 20px; }
+#tbl-nx { margin-bottom: 12px; overflow-x: auto; }

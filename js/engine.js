@@ -53,7 +53,7 @@
     }
     const out = [];
     for (let tau = 1; tau <= h; tau++) out.push(F + tau * T);
-    return { forecast: out, level: F, trend: T };
+    return { forecast: out, level: F, trend: T, n: A.length, start: A[0] };
   }
 
   /** Multiplicative triple exponential smoothing (Winters), as in the lecture: start level = mean of the first N, trend 0. */
@@ -69,9 +69,9 @@
       T = beta * (F - Fp) + (1 - beta) * T;
       c[t % N] = gamma * A[t] / F + (1 - gamma) * cOld;
     }
-    const L = A.length, out = [];
-    for (let tau = 1; tau <= h; tau++) out.push((F + tau * T) * c[(L + tau - 1) % N]);
-    return { forecast: out, level: F, trend: T };
+    const L = A.length, out = [], factors = [];
+    for (let tau = 1; tau <= h; tau++) { const cf = c[(L + tau - 1) % N]; factors.push(cf); out.push((F + tau * T) * cf); }
+    return { forecast: out, level: F, trend: T, factors, n: A.length };
   }
 
   /** Error scorecard. e_t = f_t - A_t. "under" = units below demand, "over" = units above. */
@@ -225,6 +225,52 @@
     return { r, rLow: 1 / r, high: r * r, low: 1 / (r * r) };
   }
 
-  return { parseCSV, monthOfYear, des, tes, score, simplexMax, solvePlan, evaluatePlan,
+  // ------------------------------------------------------ chain + traces
+  /** Run steps 2-3 for a set of forecasts: one plan per forecast, evaluated with A; plus the best possible plan. */
+  function chain(fc, A, plant) {
+    const best = solvePlan(A, plant), bestEval = evaluatePlan(best.X, A, plant), R = {};
+    Object.keys(fc).forEach(k => {
+      const sc = score(fc[k], A), plan = solvePlan(fc[k], plant), ev = evaluatePlan(plan.X, A, plant);
+      R[k] = { f: fc[k], sc, plan, ev, cost: bestEval.profit - ev.profit };
+    });
+    return { R, best, bestEval };
+  }
+
+  /**
+   * Where each unit of production goes (planning view, demand d): every month first serves its own demand,
+   * extra units (X > d) become inventory, and inventory serves the earliest later month that its own
+   * production cannot cover. Returns own[t], uses [{from, to, qty}] (from = -1: starting inventory), unmet[t], left.
+   */
+  function buildAheadMap(d, X, I0) {
+    const n = d.length, lots = [], uses = [], own = [], unmet = [];
+    if (I0 > 1e-9) lots.push({ from: -1, qty: I0 });
+    for (let t = 0; t < n; t++) {
+      own.push(Math.min(d[t], X[t]));
+      let need = d[t] - own[t];
+      while (need > 1e-9 && lots.length) {
+        const q = Math.min(need, lots[0].qty);
+        uses.push({ from: lots[0].from, to: t, qty: q });
+        lots[0].qty -= q; need -= q;
+        if (lots[0].qty <= 1e-9) lots.shift();
+      }
+      unmet.push(Math.max(need, 0));
+      if (X[t] - d[t] > 1e-9) lots.push({ from: t, qty: X[t] - d[t] });
+    }
+    return { own, uses, unmet, left: lots.reduce((a, l) => a + l.qty, 0) };
+  }
+
+  /** Next H month labels after the last label "YYYY-MM" (else "+1", "+2", ...). */
+  function nextMonths(last, H) {
+    const m = /^(\d{4})[-/](\d{1,2})/.exec(last || '');
+    const out = [];
+    for (let k = 1; k <= H; k++) {
+      if (!m) { out.push('+' + k); continue; }
+      const t = parseInt(m[1], 10) * 12 + parseInt(m[2], 10) - 1 + k;
+      out.push(Math.floor(t / 12) + '-' + String((t % 12) + 1).padStart(2, '0'));
+    }
+    return out;
+  }
+
+  return { chain, buildAheadMap, nextMonths, parseCSV, monthOfYear, des, tes, score, simplexMax, solvePlan, evaluatePlan,
            percentile, bufferFromHistory, eoqCompare, eoqInverse };
 });
