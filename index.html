@@ -21,12 +21,14 @@
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,.fig-n{font-family:"Space Grotesk",Inter,sans-serif}
-.top{background:var(--mar);color:#fff;padding:12px max(2.5vw,16px);display:flex;flex-wrap:nowrap;gap:10px 20px;align-items:center;border-bottom:5px solid var(--gold)}
+.brandbar{background:#fff;display:flex;align-items:center;padding:7px max(2.5vw,16px)}.logo-asu{height:30px;width:auto;display:block}@media(max-width:760px){.logo-asu{height:22px}}
+.top{background:var(--mar);color:#fff;padding:10px max(2.5vw,16px);display:flex;flex-wrap:nowrap;gap:10px 20px;align-items:center;border-bottom:4px solid var(--gold)}
+.top .t2{font-size:12px;color:rgba(255,255,255,.8);line-height:1.4;margin:3px 0 2px}.top .t2 strong{color:var(--gold);font-weight:700}
 .ttl{flex:1 1 auto;min-width:0}
 .ttl p{white-space:normal}
 @media(max-width:1100px){.top{flex-wrap:wrap}.acts{margin-left:0}}
-.top h1{margin:0;font-size:clamp(22px,2.6vw,32px);line-height:1.05;letter-spacing:-.02em}
-.top p{margin:0;opacity:.88;font-size:14px}
+.top h1{margin:0;font-size:clamp(20px,2.2vw,26px);line-height:1.05;letter-spacing:-.02em}
+.top p{margin:0;opacity:.75;font-size:12px}
 .seg{display:inline-flex;background:rgba(255,255,255,.14);border-radius:10px;padding:3px;margin-left:auto}
 .seg button{border:0;background:none;color:#fff;font:600 14px Inter,sans-serif;padding:9px 14px;border-radius:8px;cursor:pointer;min-height:40px}
 .seg button.on{background:#fff;color:var(--mar)}
@@ -198,10 +200,11 @@ table.hm td:hover{filter:brightness(.95)}
 </style>
 </head>
 <body>
+<div class="brandbar"><img class="logo-asu" src="asu-school-logo.png" alt="Arizona State University, Ira A. Fulton Schools of Engineering, School of Manufacturing Systems and Networks"></div>
 <header class="top">
-  <div class="logo"><img src="asu-logo.png" alt="Arizona State University"></div>
   <div class="ttl">
-    <h1>Production control room</h1>
+    <h1>Production Control Room</h1>
+    <div class="t2"><strong>Diego Bethancourth</strong> &nbsp;&middot;&nbsp; Team: Daniela Rojas, Antonio Vallarino, Hunter Hattabaugh &nbsp;&middot;&nbsp; Professor: Dr. Hyunwoong Ko &nbsp;&middot;&nbsp; MFG 510 Manufacturing Systems Management, Group B &nbsp;&middot;&nbsp; Arizona State University</div>
     <p id="sub">One product · move a lever and every number reacts</p>
   </div>
   <div class="acts">
