@@ -65,14 +65,15 @@
     }
     model.setWeights(bestW);
     // recursive forecast
-    const values = history.slice(), out = [];
+    const values = history.slice(), out = [], steps = [];
     for (let k = 0; k < H; k++) {
-      const t = values.length, x = norm(features(values, moy[t], W));
+      const t = values.length, raw = features(values, moy[t], W), x = norm(raw);
       const f = tf.tidy(() => model.predict(tf.tensor2d([x])).dataSync()[0]);
+      steps.push({ lags: raw.slice(0, W), lagIndex: raw.slice(0, W).map((_, j) => t - 1 - j), month: moy[t], f });
       out.push(f); values.push(f);
     }
     Xva.dispose(); yva.dispose(); bestW.forEach(w => w.dispose()); model.dispose();
-    return { forecast: out, epochs: ran, bestVal: best };
+    return { forecast: out, epochs: ran, bestVal: best, steps, nHist: history.length };
   }
   root.Network = { forecast };
 })(typeof self !== 'undefined' ? self : this);
