@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manufacturing Production Tool · Forecast, Plan, Evaluate, Improve</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <h1>Forecast, Plan, Evaluate, Improve</h1>
+    <p class="lead">Does the forecast with the lowest MAPE give the production plan with the highest profit?
+      Load a monthly demand series and this tool runs the whole chain: three forecasts, one aggregate plan per forecast,
+      the plans tested against the actual demand, one improvement, and the same errors in an EOQ warehouse.</p>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ===================== DATA & SETTINGS ===================== -->
+  <section class="card" id="sec-data">
+    <h2><span class="num">0</span> Data and plant</h2>
+    <div class="grid2">
+      <div>
+        <div id="drop" class="drop">
+          <p><strong>Drop a CSV here</strong> or <label class="link">choose a file<input type="file" id="file" accept=".csv,.txt" hidden></label></p>
+          <p class="hint">Columns <code>month,demand</code> (one row per month, oldest first). Months like <code>2024-07</code> set the month of the year.</p>
+          <button type="button" id="btn-example" class="ghost">Load the example series</button>
+        </div>
+        <p id="data-info" class="hint"></p>
+      </div>
+      <div class="settings">
+        <fieldset>
+          <legend>Plant</legend>
+          <label>Capacity C (units/month)<input type="number" id="cap" value="1000" min="0" step="1"></label>
+          <label>Net profit per unit sold ($)<input type="number" id="profit" value="40" min="0" step="0.5"></label>
+          <label>Holding cost per unit-month ($)<input type="number" id="hold" value="5" min="0" step="0.5"></label>
+          <label>Inventory at the start (units)<input type="number" id="inv0" value="0" min="0" step="1"></label>
+          <label>Months set aside (horizon)<input type="number" id="horizon" value="6" min="2" max="24" step="1"></label>
+        </fieldset>
+        <fieldset>
+          <legend>Forecast settings (choose them without the set-aside months)</legend>
+          <label>DES α, β<span class="pair"><input type="number" id="des-a" value="0.2" step="0.05" min="0" max="1"><input type="number" id="des-b" value="0.2" step="0.05" min="0" max="1"></span></label>
+          <label>TES α, β, γ<span class="trio"><input type="number" id="tes-a" value="0.2" step="0.05" min="0" max="1"><input type="number" id="tes-b" value="0.2" step="0.05" min="0" max="1"><input type="number" id="tes-g" value="0.2" step="0.05" min="0" max="1"></span></label>
+          <label>Season length N<input type="number" id="tes-n" value="12" min="2" step="1"></label>
+        </fieldset>
+        <fieldset>
+          <legend>Neural network (third forecast)</legend>
+          <div class="netopts">
+            <label class="radio"><input type="radio" name="net" value="none" checked> Leave out</label>
+            <label class="radio"><input type="radio" name="net" value="train"> Train here (12 lags + month, 2×64 ReLU)</label>
+            <label class="radio"><input type="radio" name="net" value="file"> Use my network_forecast.csv
+              <input type="file" id="netfile" accept=".csv,.txt" hidden></label>
+          </div>
+          <p id="net-info" class="hint"></p>
+        </fieldset>
+        <button type="button" id="btn-run" class="primary">Run all steps</button>
+      </div>
+    </div>
+    <div id="chart-series" class="chart"></div>
+  </section>
+
+  <div id="results" hidden>
+    <section class="card" id="sec-s1">
+      <h2><span class="num">1</span> Forecast</h2>
+      <p class="takeaway" id="s1-take"></p>
+      <div class="grid2">
+        <div id="chart-fc" class="chart"></div>
+        <div id="tbl-fc"></div>
+      </div>
+      <p class="note">MAD = (1/H)·Σ|fₜ − Aₜ| · MAPE = (100/H)·Σ|fₜ − Aₜ|/Aₜ. Both ignore the <em>direction</em> of the error, and in a plant a unit short costs much more than a unit extra.</p>
+    </section>
+
+    <section class="card" id="sec-s2">
+      <h2><span class="num">2</span> Plan</h2>
+      <p class="takeaway" id="s2-take"></p>
+      <div class="model">maximize p·ΣSₜ − h·ΣIₜ &nbsp; s.t. &nbsp; Sₜ ≤ dₜ, &nbsp; Xₜ ≤ C, &nbsp; Iₜ = Iₜ₋₁ + Xₜ − Sₜ, &nbsp; all ≥ 0 &nbsp;·&nbsp; dₜ = forecast (unrounded), solved once per forecast; dₜ = Aₜ gives the best possible plan.</div>
+      <div class="grid2">
+        <div><div id="chart-build" class="chart"></div><p class="note" id="build-key"></p></div>
+        <div id="tbl-build"></div>
+      </div>
+      <div id="tbl-plan"></div>
+    </section>
+
+    <section class="card" id="sec-s3">
+      <h2><span class="num">3</span> Evaluate</h2>
+      <p class="takeaway" id="s3-take"></p>
+      <div id="tbl-eval"></div>
+      <div class="tabs" id="ledger-tabs"></div>
+      <div class="grid2">
+        <div id="chart-ledger" class="chart"></div>
+        <div id="tbl-ledger"></div>
+      </div>
+      <div id="s3-why" class="why"></div>
+    </section>
+
+    <section class="card" id="sec-s4">
+      <h2><span class="num">4</span> Improve: plan for slightly more demand</h2>
+      <div class="inline">
+        <label>Plan to change <select id="s4-method"></select></label>
+        <label>Buffer p <select id="s4-mode"><option value="hist">from history (critical fractile)</option><option value="manual">set by hand</option></select></label>
+        <label id="s4-manual-l" hidden>p (%)<input type="number" id="s4-p" value="5" min="0" max="50" step="0.5"></label>
+        <button type="button" id="btn-s4" class="ghost">Update</button>
+      </div>
+      <p class="takeaway" id="s4-take"></p>
+      <div class="grid2">
+        <div id="chart-bt" class="chart"></div>
+        <div><div id="tbl-s4"></div><div id="s4-dollars" class="why"></div></div>
+      </div>
+    </section>
+
+    <section class="card" id="sec-oq">
+      <h2><span class="num">?</span> Open question: the same forecasts in an EOQ warehouse</h2>
+      <div class="inline">
+        <label>Setup cost per order A ($)<input type="number" id="eoq-a" value="400" min="0" step="10"></label>
+        <label>Holding h ($/unit-month)<input type="number" id="eoq-h" value="5" min="0" step="0.5"></label>
+        <button type="button" id="btn-oq" class="ghost">Update</button>
+      </div>
+      <p class="takeaway" id="oq-take"></p>
+      <div class="grid2">
+        <div id="tbl-oq"></div>
+        <div id="chart-oq" class="chart"></div>
+      </div>
+      <div id="oq-why" class="why"></div>
+    </section>
+
+    <section class="card">
+      <h2>Download</h2>
+      <button type="button" id="btn-csv" class="ghost">Download all results (CSV)</button>
+    </section>
+  </div>
+</main>
+
+<footer class="wrap foot">
+  <p>Methods: double and triple exponential smoothing (Holt, Winters), a small feed-forward network, the aggregate planning LP
+  (solved here with a simplex method), month-by-month evaluation, the critical fractile p/(p+h), and EOQ.
+  Everything runs in your browser; your file is not uploaded anywhere.</p>
+</footer>
+
+<script src="js/engine.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/network.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
