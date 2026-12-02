@@ -30,7 +30,7 @@ Click **Load data**:
 - **Demand history (required):** a CSV with `month,demand`, one row per month, oldest first, at least 4 years. See `data/example_demand.csv`.
 - **Forecasts from your own model (optional):** one row per set-aside month, one column per method, e.g. `month,network,arima`. The `network_forecast.csv` written by the course notebook works as it is. See `data/example_forecasts.csv`.
 
-The example that loads first is **made-up data** with a seasonal pattern and a peak above capacity; its third model is a seasonal-naive forecast (same month last year).
+The tool opens with **MFG 510 Series B** (240 months, 2005–2024) and the team's network forecast, so it shows the project's results. **Load data → Try the made-up example** switches to a made-up series whose third model is a seasonal-naive forecast (same month last year); any other file can be uploaded the same way. The Series B files are in `data/` (`MFG510_Series_B.csv`, `network_forecast_series_b.csv`).
 
 ## Python
 
@@ -59,7 +59,7 @@ index.html          the page
 app.js              models (DES, TES, LP simplex, evaluation, EOQ) and the interface
 asu-logo.png        logo
 part1.mp4, part2.mp4, poster.jpg, poster2.jpg   tutorial videos
-data/               example demand and example forecasts
+data/               Series B demand and network forecast, made-up example demand and forecasts
 python/             the same models in Python
 ```
 
