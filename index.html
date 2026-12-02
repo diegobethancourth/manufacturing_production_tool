@@ -3,219 +3,380 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Manufacturing Production Tool · Forecast, Plan, Evaluate, Improve</title>
-<link rel="stylesheet" href="css/style.css">
+<title>Production Control Room</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a plant manager's control room, read by a board in one glance
+   IDEA the control desk of a factory: levers on the left, gauges on top, the live production board in the middle, the briefing note beside it
+   PICTURE the month-by-month production board: what we make, what we store, what customers wanted, where we lose
+   COLOUR ASU maroon leads (header band, levers), gold marks units built ahead, blue = better, orange = worse
+   TYPE Space Grotesk for figures and titles, Inter for text
+   LAYOUT laptop: console column | gauges over board + briefing; below, bridge, leaderboard, what matters most. phone: gauges, board, console, rest */
+:root{color-scheme:light;--bg:#ffffff;--card:#ffffff;--ink:#18151a;--mut:#5c5660;--line:#e3dfe2;--mar:#8C1D40;--mar2:#8C1D40;--gold:#FFC627;--grey:#cfcacd;--good:#1f5fbf;--bad:#c25400;--lost:#c0392b}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.fig-n{font-family:"Space Grotesk",Inter,sans-serif}
+.top{background:var(--mar);color:#fff;padding:12px max(2.5vw,16px);display:flex;flex-wrap:nowrap;gap:10px 20px;align-items:center;border-bottom:5px solid var(--gold)}
+.ttl{flex:1 1 auto;min-width:0}
+.ttl p{white-space:normal}
+@media(max-width:1100px){.top{flex-wrap:wrap}.acts{margin-left:0}}
+.top h1{margin:0;font-size:clamp(22px,2.6vw,32px);line-height:1.05;letter-spacing:-.02em}
+.top p{margin:0;opacity:.88;font-size:14px}
+.seg{display:inline-flex;background:rgba(255,255,255,.14);border-radius:10px;padding:3px;margin-left:auto}
+.seg button{border:0;background:none;color:#fff;font:600 14px Inter,sans-serif;padding:9px 14px;border-radius:8px;cursor:pointer;min-height:40px}
+.seg button.on{background:#fff;color:var(--mar)}
+.wrap{display:grid;grid-template-columns:320px minmax(0,1fr);gap:16px;padding:16px max(1.5vw,16px) 28px;max-width:none;margin:0}
+@media(max-width:980px){.wrap{grid-template-columns:minmax(0,1fr)}.console{order:2}}
+.card{background:var(--card);border:0;border-radius:14px;padding:14px 16px}
+.console{display:flex;flex-direction:column;gap:12px}
+.console h2,.card h2{font-size:16px;margin:0 0 8px;letter-spacing:-.01em}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid #d6d9e2;background:#fff;color:var(--ink);border-radius:18px;padding:7px 12px;font:500 13px Inter,sans-serif;cursor:pointer;min-height:36px}
+.chip:hover{border-color:var(--mar2)}
+.chip.on{background:var(--mar);color:#fff;border-color:var(--mar)}
+.lev{margin:10px 0 2px}
+.lev label{display:flex;justify-content:space-between;font-size:13.5px;font-weight:600}
+.lev output{font-family:"Space Grotesk",sans-serif;font-variant-numeric:tabular-nums;color:var(--mar2)}
+.lev small{display:block;color:var(--mut);font-size:12.5px;line-height:1.35}
+input[type=range]{width:100%;accent-color:var(--mar);height:28px;margin:2px 0}
+select{font:15px Inter,sans-serif;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%}
+.pol{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.pol button{border:1px solid #e6d9b8;background:#fff;color:var(--ink);border-radius:8px;padding:9px 4px;font:600 14px Inter,sans-serif;cursor:pointer;min-height:42px}
+.pol button.on{background:var(--mar);color:#fff;border-color:var(--mar)}
+.pol button:disabled{opacity:.4;cursor:not-allowed}
+.reset{border:1px solid var(--mar2);color:var(--mar2);background:none;border-radius:8px;padding:9px;font:600 14px Inter,sans-serif;cursor:pointer;width:100%}
+.main{display:flex;flex-direction:column;gap:16px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi{background:var(--card);border:0;border-radius:14px;padding:10px 14px;position:relative}
+.kpi .l{font-size:13px;color:var(--mut);font-weight:600}
+.kpi .fig-n{font-size:clamp(22px,2.2vw,30px);font-weight:700;line-height:1.1;white-space:nowrap}
+.kpi .d{font-size:12.5px;font-weight:600;white-space:nowrap}
+.up{color:var(--good)}.dn{color:var(--bad)}.eq{color:var(--mut)}
+.board{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:16px}
+@media(max-width:1200px){.board{grid-template-columns:minmax(0,1fr)}}
+.fig{position:relative;min-height:360px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{paint-order:stroke;stroke:var(--card);stroke-width:3px;font-family:Inter,sans-serif}
+.key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--mut);margin-top:6px}
+.sw{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-1px;margin-right:4px}
+.brief ul{margin:0 0 6px;padding-left:20px}
+.brief li{margin:0 0 9px;font-size:14.5px;line-height:1.45}
+.brief li::marker{color:var(--mar)}
+.brief mark{background:#ffe08a;color:inherit;padding:0 3px;border-radius:3px;font-weight:700}
+.brief mark.bad{background:#ffd2bf}
+.brief mark.good{background:#cfe3ff}
+.brief p{margin:0 0 9px;font-size:14.5px}
+.brief b{font-family:"Space Grotesk",sans-serif}
+.move{background:color-mix(in srgb,var(--gold) 22%,var(--card));border-radius:10px;padding:10px 12px;font-size:14px;margin-top:6px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media(max-width:1200px){.three{grid-template-columns:minmax(0,1fr)}}
+.br{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:8px;align-items:center;font-size:13.5px;margin:6px 0}
+.br .t{position:relative;height:20px;background:color-mix(in srgb,var(--line) 50%,transparent);border-radius:3px}
+.br .t i{position:absolute;top:0;bottom:0;border-radius:3px}
+.br .v{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+table{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}
+th{text-align:right;font-weight:600;color:var(--mut);border-bottom:2px solid rgba(255,255,255,.9);padding:5px 6px}
+td{text-align:right;padding:6px;border-bottom:2px solid rgba(255,255,255,.75)}
+th:first-child,td:first-child{text-align:left}
+tr.sel td{background:color-mix(in srgb,var(--gold) 24%,transparent);font-weight:700}
+tbody tr.click{cursor:pointer}
+.scroll{overflow-x:auto}
+.tor{display:grid;grid-template-columns:minmax(0,8.5em) minmax(0,1fr) minmax(0,1fr);gap:0 6px;align-items:center;font-size:13px;margin:5px 0}
+.tor .h{height:18px;position:relative}
+.tor .h i{position:absolute;top:0;bottom:0}
+.tor .lft i{right:0;background:var(--bad);border-radius:3px 0 0 3px}
+.tor .rgt i{left:0;background:var(--good);border-radius:0 3px 3px 0}
+.tor .lft{box-shadow:inset -2px 0 0 var(--ink)}
+.tor span.n{font-size:12px;color:var(--mut);white-space:nowrap}
+.math{display:none;font-family:"Cambria Math",Cambria,Georgia,serif;font-size:13.5px;background:color-mix(in srgb,var(--gold) 12%,var(--card));border-left:3px solid var(--gold);padding:6px 10px;margin-top:8px;border-radius:0 6px 6px 0}
+body.showmath .math{display:block}
+.assum li{font-size:13.5px;margin:3px 0}
+.assum li.ch{font-weight:700;color:var(--mar2)}
+.note{font-size:12.5px;color:var(--mut)}
+.tog{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;cursor:pointer}
+.tog input{width:20px;height:20px;accent-color:var(--mar)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.logo{background:#fff;border-radius:10px;padding:6px 10px;display:flex;align-items:center;height:58px}
+.logo img{height:46px;width:auto;display:block}
+.tbtn{border:1px solid rgba(255,255,255,.5);background:none;color:#fff;border-radius:9px;padding:9px 14px;font:600 14px Inter,sans-serif;cursor:pointer;min-height:40px}
+.tbtn.gold{background:var(--gold);color:#18151a;border-color:var(--gold)}
+.acts{display:flex;flex-wrap:nowrap;gap:8px;align-items:center;margin-left:auto;flex:0 0 auto}
+.acts .seg{margin-left:0}
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;padding:12px max(1.5vw,16px) 0;max-width:none;margin:0}
+@media(max-width:900px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.steps button{text-align:left;border:1px solid transparent;background:color-mix(in srgb,var(--c) 13%,#fff);color:var(--ink);border-radius:10px;padding:8px 12px;cursor:pointer;font:13px/1.35 Inter,sans-serif}
+.steps button b{display:block;font:700 14px "Space Grotesk",sans-serif}
+.steps button:hover{background:color-mix(in srgb,var(--c) 10%,var(--card))}
+.stp{display:inline-block;font:700 11.5px Inter,sans-serif;color:#fff;background:var(--c);border-radius:5px;padding:2px 7px;margin-right:6px;vertical-align:2px;white-space:nowrap}
+.pa1{--card:#e7efff}.pa2{--card:#fff3d4}.pa3{--card:#fbe5ec}.pa4{--card:#e2f3e8}.pa5{--card:#eee7fb}.pa6{--card:#eceff5}.pa7{--card:#f7f1e6}
+.card,.kpi{border-color:transparent}
+.c1{--c:#1f5fbf}.c2{--c:#b88600}.c3{--c:#8C1D40}.c4{--c:#2f7d4f}.c5{--c:#6b4fa0}.c6{--c:#5c5660}
+.ok{--card:#e2f3e8}.warn{--card:#fff3d4}.alert{--card:#fbe5ec}.neu{--card:#eceff5}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.kpi .hd{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--ink);padding-right:26px}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.ok .dot{background:#2f8f4e}.warn .dot{background:#d4a017}.alert .dot{background:#c0392b}.neu .dot{background:#7a8396}
+.qbtn{position:absolute;right:10px;top:8px;width:26px;height:26px;border-radius:50%;border:2px solid #1f4e8c;background:#fff;color:#1f4e8c;font:700 13px Inter,sans-serif;cursor:pointer;padding:0;min-height:0}
+.wid{display:block;margin:4px auto 0;width:100%;max-width:170px;height:92px}
+.kpi .fig-n{font-size:clamp(22px,2vw,28px)}
+.ok .fig-n{color:#1d6b38}.warn .fig-n{color:#8a6100}.alert .fig-n{color:#a3271b}
+.kpi .tg{font-size:12.5px;color:var(--mut)}
+.kpi .need{font-size:12.5px;font-weight:700;margin-top:2px}
+.ico{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px}
+.chip{display:inline-flex;align-items:center;gap:6px}
+.chip .arr{font-weight:800}
+.chip .arr.u{color:#1f5fbf}.chip .arr.d{color:#c25400}
+.xp-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:8px 0 12px}
+@media(max-width:900px){.xp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.xp-grid div{background:#fff;border-radius:12px;padding:10px 12px}
+.xp-grid b{display:block;font:700 22px "Space Grotesk",Inter,sans-serif}
+.xp-grid span{font-size:12.5px;color:var(--mut)}
+.hist{display:flex;align-items:flex-end;gap:2px;height:120px;background:#fff;border-radius:12px;padding:10px 10px 0}
+.hist i{flex:1;background:#9db5d9;border-radius:3px 3px 0 0;min-height:2px}
+.hist i.cur{background:var(--mar)}
+.hx{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin:4px 2px 10px}
+.xp-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(max-width:900px){.xp-two{grid-template-columns:minmax(0,1fr)}}
+.xrow{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.xrow .tag{display:inline-flex;align-items:center;gap:3px;background:#fff;border-radius:10px;padding:2px 7px;font-size:12px}
+table.xt td{vertical-align:middle}
+table.xt tr{cursor:pointer}
+table.xt tr:hover td{background:rgba(255,255,255,.6)}
+.vtabs{display:flex;gap:8px;padding:12px max(1.5vw,16px) 0;flex-wrap:wrap}
+.vtabs button{border:0;border-radius:10px;padding:10px 16px;font:700 14.5px Inter,sans-serif;cursor:pointer;background:#eceff5;color:#18151a;min-height:44px}
+.vtabs button.on{background:#18151a;color:#fff}
+.pgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:start;margin-top:6px}
+@media(max-width:1100px){.pgrid{grid-template-columns:minmax(0,1fr)}}
+.pgrid svg{width:100%;height:auto;display:block;background:#fff;border-radius:12px}
+.take{font-size:16px;font-weight:700;margin:2px 0 10px}
+.ph{font-size:14px;margin:6px 0}
+.pwhy{background:#fff;border-radius:12px;padding:10px 14px;margin-top:12px;font-size:14px}
+.pwhy p{margin:5px 0}
+#view-proj table td.hi{background:#ffe08a;font-weight:700}
+#view-proj tr.best td{font-weight:700;background:rgba(255,255,255,.6)}
+.xp-lay{display:grid;grid-template-columns:minmax(0,2fr) minmax(280px,1fr);gap:18px;align-items:start}
+@media(max-width:1100px){.xp-lay{grid-template-columns:minmax(0,1fr)}}
+.xp-lay .xp-grid{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:0}
+.xp-f{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:13.5px;margin-bottom:8px}
+.xp-f select{width:auto;font-size:14px;padding:4px 6px}
+table.hm{border-collapse:separate;border-spacing:4px;font-size:12.5px}
+table.hm th{color:#18151a;font-weight:700;text-align:center;border:0;padding:4px;font-size:12px}
+table.hm th.rh{text-align:right;white-space:nowrap}
+table.hm td{border:0;text-align:center;border-radius:8px;padding:5px 3px;cursor:pointer;min-width:68px;line-height:1.2;font-size:12px}
+table.hm td b{display:block;font-size:13px}
+table.hm td small{color:#3d3a40}
+table.hm td.base{outline:3px solid #18151a;outline-offset:-3px}
+table.hm td:hover{filter:brightness(.95)}
+.pgrid1 svg{width:100%;height:auto;display:block;background:#fff;border-radius:12px}
+.flash{animation:fl 1.6s ease}
+@keyframes fl{0%,100%{box-shadow:0 0 0 0 transparent}25%,60%{box-shadow:0 0 0 4px var(--gold)}}
+.spot{position:relative;z-index:61;box-shadow:0 0 0 4px var(--gold),0 0 0 9999px rgba(0,0,0,.45)!important;border-radius:12px}
+.tour{position:fixed;z-index:70;right:18px;bottom:18px;width:min(380px,calc(100vw - 36px));background:var(--card);color:var(--ink);border-radius:14px;padding:16px 18px;box-shadow:0 10px 40px rgba(0,0,0,.35);border-top:6px solid var(--gold)}
+.tour h3{margin:0 0 6px;font:700 18px "Space Grotesk",sans-serif}
+.tour p{margin:0 0 12px;font-size:14.5px}
+.tour .nav{display:flex;gap:8px;align-items:center}
+.tour .nav span{margin-right:auto;color:var(--mut);font-size:13px}
+.tour button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:8px 14px;font:600 14px Inter,sans-serif;cursor:pointer}
+.tour button.pri{background:var(--mar);color:#fff;border-color:var(--mar)}
+.modal{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:16px}
+.modal.on{display:flex}
+.modal .box{background:var(--card);color:var(--ink);border-radius:14px;padding:18px;width:min(980px,100%);max-height:92vh;overflow:auto}
+.modal h3{margin:0 0 8px;font:700 20px "Space Grotesk",sans-serif}
+.modal video{width:100%;border-radius:8px;background:#000}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:14px;margin:8px 0;font-size:14px}
+.drop input{font-size:14px;margin-top:6px}
+.wh{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0}
+.wh div{background:#fff;border-radius:10px;padding:8px 12px}
+.wh .fig-n{font-size:22px;font-weight:700}
+.wh small{display:block;color:var(--mut);font-size:12.5px}
+@media(max-width:600px){table{font-size:12.5px}th,td{padding:5px 3px}.seg{margin-left:0}}
+</style>
 </head>
 <body>
 <header class="top">
-  <div class="wrap">
-    <h1>Manufacturing Production Tool</h1>
-    <p class="lead">Forecast demand, plan production against capacity, test the plan against what really happened, and decide what to build next.
-      Load a monthly demand series: the tool runs three forecasts, one aggregate plan per forecast, the month-by-month test, one improvement and an EOQ comparison,
-      then lets you trace any number, change one condition at a time, and plan the coming months.</p>
+  <div class="logo"><img src="asu-logo.png" alt="Arizona State University"></div>
+  <div class="ttl">
+    <h1>Production control room</h1>
+    <p id="sub">One product · move a lever and every number reacts</p>
+  </div>
+  <div class="acts">
+    <div class="seg" role="tablist" aria-label="Mode">
+      <button type="button" id="m-replay" class="on">Replay</button>
+      <button type="button" id="m-plan">Plan ahead</button>
+    </div>
+    <button type="button" class="tbtn" id="b-data">Load data</button>
+    <button type="button" class="tbtn" id="b-guide">Guide</button>
+    <button type="button" class="tbtn gold" id="b-video">Watch the video</button>
   </div>
 </header>
-<nav class="nav"><div class="wrap">
-  <a href="#sec-data">Data</a><a href="#sec-ask">Questions</a><a href="#sec-s1">1 Forecast</a><a href="#sec-s2">2 Plan</a><a href="#sec-s3">3 Evaluate</a><a href="#sec-s4">4 Improve</a><a href="#sec-oq">Open question</a><a href="#sec-trace">Trace</a><a href="#sec-whatif">What if</a><a href="#sec-sens">Sensitivity</a><a href="#sec-next">Next plan</a>
-</div></nav>
+<nav class="vtabs" aria-label="View"><button type="button" id="v-board" class="on">Control board · one policy at a time</button><button type="button" id="v-proj">Compare all models · the project, step by step</button></nav>
+<nav class="steps" aria-label="Project steps">
+  <button type="button" class="c1" data-go="1"><b>Step 1 · Forecast</b>How we predict demand (DES, TES, network)</button>
+  <button type="button" class="c2" data-go="2"><b>Step 2 · Plan</b>What to make each month, within capacity</button>
+  <button type="button" class="c3" data-go="3"><b>Step 3 · Evaluate</b>Test the plan against real demand</button>
+  <button type="button" class="c4" data-go="4"><b>Step 4 · Improve</b>Plan a little higher: the safety buffer</button>
+  <button type="button" class="c5" data-go="5"><b>Open question</b>The same error in an EOQ warehouse</button>
+</nav>
 
-<main class="wrap">
-
-  <!-- ===================== DATA & SETTINGS ===================== -->
-  <section class="card" id="sec-data">
-    <h2><span class="num">0</span> Data and plant</h2>
-    <div class="grid2">
-      <div>
-        <div id="drop" class="drop">
-          <p><strong>Drop a CSV here</strong> or <label class="link">choose a file<input type="file" id="file" accept=".csv,.txt" hidden></label></p>
-          <p class="hint">Columns <code>month,demand</code> (one row per month, oldest first). Months like <code>2024-07</code> set the month of the year.</p>
-          <button type="button" id="btn-example" class="ghost">Load the example series</button>
-        </div>
-        <p id="data-info" class="hint"></p>
-      </div>
-      <div class="settings">
-        <fieldset>
-          <legend>Plant</legend>
-          <label>Capacity C (units/month)<input type="number" id="cap" value="1000" min="0" step="1"></label>
-          <label>Net profit per unit sold ($)<input type="number" id="profit" value="40" min="0" step="0.5"></label>
-          <label>Holding cost per unit-month ($)<input type="number" id="hold" value="5" min="0" step="0.5"></label>
-          <label>Inventory at the start (units)<input type="number" id="inv0" value="0" min="0" step="1"></label>
-          <label>Months set aside (horizon)<input type="number" id="horizon" value="6" min="2" max="24" step="1"></label>
-        </fieldset>
-        <fieldset>
-          <legend>Forecast settings (choose them without the set-aside months)</legend>
-          <label>DES α, β<span class="pair"><input type="number" id="des-a" value="0.2" step="0.05" min="0" max="1"><input type="number" id="des-b" value="0.2" step="0.05" min="0" max="1"></span></label>
-          <label>TES α, β, γ<span class="trio"><input type="number" id="tes-a" value="0.2" step="0.05" min="0" max="1"><input type="number" id="tes-b" value="0.2" step="0.05" min="0" max="1"><input type="number" id="tes-g" value="0.2" step="0.05" min="0" max="1"></span></label>
-          <label>Season length N<input type="number" id="tes-n" value="12" min="2" step="1"></label>
-        </fieldset>
-        <fieldset>
-          <legend>Neural network (third forecast)</legend>
-          <div class="netopts">
-            <label class="radio"><input type="radio" name="net" value="none"> Leave out</label>
-            <label class="radio"><input type="radio" name="net" value="train" checked> Train here (12 lags + month, 2×64 ReLU)</label>
-            <label class="radio"><input type="radio" name="net" value="file"> Use my network_forecast.csv
-              <input type="file" id="netfile" accept=".csv,.txt" hidden></label>
-          </div>
-          <p id="net-info" class="hint"></p>
-        </fieldset>
-        <button type="button" id="btn-run" class="primary">Run all steps</button>
-        <fieldset class="hidden-eoq">
-          <legend>Warehouse (open question)</legend>
-          <label>Setup cost per order A ($)<input type="number" id="eoq-a" value="400" min="0" step="10"></label>
-          <label>Holding h ($/unit-month)<input type="number" id="eoq-h" value="5" min="0" step="0.5"></label>
-        </fieldset>
-      </div>
+<div class="wrap">
+  <aside class="console">
+    <div class="card pa6" id="card-scen">
+      <h2><span class="stp c6">What if</span>Drifts</h2>
+      <div class="chips" id="presets"></div>
+      <p class="note" style="margin:8px 0 0">One drift at a time, from the baseline. To see every combination, use the scenario explorer below the board.</p>
     </div>
-    <div id="chart-series" class="chart"></div>
-  </section>
+    <div class="card pa7">
+      <h2>Our decisions</h2>
+      <div class="lev" data-step="1"><label><span><span class="stp c1">Step 1</span>How we forecast</span></label></div>
+      <div class="pol" id="pol"></div>
+      <div class="lev" data-step="4" id="lev-buf"><label for="buf"><span><span class="stp c4">Step 4</span>Safety buffer</span> <output id="o-buf"></output></label>
+        <input type="range" id="buf" min="0" max="15" step="0.5"><small>Plan this much above the forecast: dₜ = (1 + buffer)·fₜ.</small></div>
+      <div class="lev" id="lev-cap"><label for="cap"><span><span class="stp c2">Step 2</span>Line capacity</span> <output id="o-cap"></output></label>
+        <input type="range" id="cap" min="700" max="1300" step="10"><small>Units the plant can make per month.</small></div>
+      <div class="lev"><label for="inv">Stock at the start <output id="o-inv"></output></label>
+        <input type="range" id="inv" min="0" max="300" step="10"></div>
+    </div>
+    <div class="card pa6" id="card-mkt">
+      <h2><span class="stp c6">What if</span>The market and the plant</h2>
+      <div class="lev"><label for="dem">Customer demand, every month <output id="o-dem"></output></label>
+        <input type="range" id="dem" min="-20" max="20" step="1"><small id="dem-s"></small></div>
+      <div class="lev"><label for="peak">Extra demand in the peak <output id="o-peak"></output></label>
+        <input type="range" id="peak" min="-20" max="20" step="1"><small id="peak-s"></small></div>
+      <div class="lev"><label for="down">Breakdown <output id="o-down"></output></label>
+        <select id="down"></select>
+        <input type="range" id="dpct" min="0" max="60" step="5" aria-label="Capacity lost in that month"><small>Share of that month's capacity lost.</small></div>
+    </div>
+    <div class="card pa2" id="card-money">
+      <h2><span class="stp c2">Step 2</span>Money</h2>
+      <div class="lev"><label for="p">Profit per unit sold <output id="o-p"></output></label>
+        <input type="range" id="p" min="20" max="60" step="1"></div>
+      <div class="lev"><label for="h">Storage cost per unit per month <output id="o-h"></output></label>
+        <input type="range" id="h" min="1" max="15" step="0.5"></div>
+    </div>
+    <button type="button" class="reset" id="reset">Back to the baseline</button>
+    <label class="tog"><input type="checkbox" id="math"> Show the math behind each number</label>
+  </aside>
 
-  <div id="results" hidden>
-    <section class="card ask" id="sec-ask">
-      <h2><span class="num">Q</span> Ask the tool</h2>
-      <p class="note">The three kinds of question a manager (or a professor) asks about a plan, written from your own results. Click one to jump to its answer.</p>
-      <div id="ask-list" class="qgrid"></div>
-    </section>
+  <main class="main">
+  <div id="view-board" class="main">
+    <section class="kpis" id="kpis" aria-label="Key figures" data-step="3"></section>
 
-    <section class="card" id="sec-s1">
-      <h2><span class="num">1</span> Forecast</h2>
-      <p class="takeaway" id="s1-take"></p>
-      <div class="grid2">
-        <div id="chart-fc" class="chart"></div>
-        <div id="tbl-fc"></div>
+    <section class="board">
+      <div class="card pa2" data-step="2" id="card-board">
+        <h2><span class="stp c2">Step 2 · Plan</span><span id="b-title">Production board</span></h2>
+        <div class="fig" id="fig"><svg id="chart" role="img" aria-label="Monthly production, capacity and demand"></svg></div>
+        <div class="key">
+          <span><i class="sw" style="background:var(--grey)"></i>made for the month</span>
+          <span><i class="sw" style="background:var(--gold)"></i>built early, stored for later</span>
+          <span><i class="sw" style="background:var(--ink)"></i>customers wanted</span>
+          <span><i class="sw" style="background:var(--good)"></i>what we planned for</span>
+          <span><i class="sw" style="background:var(--mar)"></i>capacity</span>
+          <span><i class="sw" style="background:var(--lost)"></i>sales lost</span>
+        </div>
+        <div class="math">Plan: maximize p·ΣSₜ − h·ΣIₜ subject to Sₜ ≤ dₜ, Xₜ ≤ Cₜ, Iₜ = Iₜ₋₁ + Xₜ − Sₜ, all ≥ 0, with dₜ = (1 + buffer)·fₜ. Then the month-by-month test: available = Iₜ₋₁ + Xₜ, Sₜ = min(Aₜ, available), lost = Aₜ − Sₜ, Iₜ = available − Sₜ.</div>
       </div>
-      <p class="note">MAD = (1/H)·Σ|fₜ − Aₜ| · MAPE = (100/H)·Σ|fₜ − Aₜ|/Aₜ. Both ignore the <em>direction</em> of the error, and in a plant a unit short costs much more than a unit extra.</p>
-    </section>
-
-    <section class="card" id="sec-s2">
-      <h2><span class="num">2</span> Plan</h2>
-      <p class="takeaway" id="s2-take"></p>
-      <div class="model">maximize p·ΣSₜ − h·ΣIₜ &nbsp; s.t. &nbsp; Sₜ ≤ dₜ, &nbsp; Xₜ ≤ C, &nbsp; Iₜ = Iₜ₋₁ + Xₜ − Sₜ, &nbsp; all ≥ 0 &nbsp;·&nbsp; dₜ = forecast (unrounded), solved once per forecast; dₜ = Aₜ gives the best possible plan.</div>
-      <div class="grid2">
-        <div><div id="chart-build" class="chart"></div><p class="note" id="build-key"></p></div>
-        <div id="tbl-build"></div>
-      </div>
-      <div id="tbl-plan"></div>
-    </section>
-
-    <section class="card" id="sec-s3">
-      <h2><span class="num">3</span> Evaluate</h2>
-      <p class="takeaway" id="s3-take"></p>
-      <div id="tbl-eval"></div>
-      <div class="tabs" id="ledger-tabs"></div>
-      <div class="grid2">
-        <div id="chart-ledger" class="chart"></div>
-        <div id="tbl-ledger"></div>
-      </div>
-      <div id="s3-why" class="why"></div>
-    </section>
-
-    <section class="card" id="sec-s4">
-      <h2><span class="num">4</span> Improve: plan for slightly more demand</h2>
-      <div class="inline">
-        <label>Plan to change <select id="s4-method"></select></label>
-        <label>Buffer p <select id="s4-mode"><option value="hist">from history (critical fractile)</option><option value="manual">set by hand</option></select></label>
-        <label id="s4-manual-l" hidden>p (%)<input type="number" id="s4-p" value="5" min="0" max="50" step="0.5"></label>
-        <button type="button" id="btn-s4" class="ghost">Update</button>
-      </div>
-      <p class="takeaway" id="s4-take"></p>
-      <div class="grid2">
-        <div id="chart-bt" class="chart"></div>
-        <div><div id="tbl-s4"></div><div id="s4-dollars" class="why"></div></div>
+      <div class="card brief pa4" data-step="4" id="card-brief">
+        <h2><span class="stp c3">Step 3</span><span class="stp c4">Step 4</span>Briefing for the board</h2>
+        <div id="brief"></div>
       </div>
     </section>
 
-    <section class="card" id="sec-oq">
-      <h2><span class="num">?</span> Open question: the same forecasts in an EOQ warehouse</h2>
-      <div class="inline">
-        <span class="note">A warehouse orders lots of Q units (setup A per order, h per unit-month, no capacity limit, demand treated as constant). Change A or h above, then</span>
-        <button type="button" id="btn-oq" class="ghost">Update</button>
+    <section class="card pa6" id="card-explore">
+      <h2><span class="stp c6">What if</span>Scenario explorer: which forecast wins in each situation</h2>
+      <p class="note" id="xp-what" style="margin-top:0"></p>
+      <div class="xp-lay">
+        <div>
+          <div class="xp-f">Showing: <label>Margin <select id="xf-p"></select></label><label>Storage <select id="xf-h"></select></label><label>Buffer <select id="xf-b"></select></label><span class="note">Each cell: the forecast with the highest profit. Click a cell to load it.</span></div>
+          <div class="scroll"><table class="hm" id="xp-hm"></table></div>
+          <div class="key" id="xp-key"></div>
+        </div>
+        <div>
+          <div class="xp-grid" id="xp-sum"></div>
+          <h3 class="ph">How profit spreads across all scenarios <span class="note">(maroon bar = the situation on the board)</span></h3><div id="xp-hist" class="pgrid1"></div>
+          <h3 class="ph">Wins over all situations</h3><div id="xp-win"></div><h3 class="ph">Which safety buffer wins</h3><div id="xp-buf"></div><h3 class="ph">Worst and best case</h3><div id="xp-wb"></div>
+        </div>
       </div>
-      <p class="takeaway" id="oq-take"></p>
-      <div class="grid2">
-        <div><h3>(a) Lot sizes</h3><div id="oq-a"></div></div>
-        <div><h3>(b) Cost of the forecast error in the warehouse</h3><div id="oq-b"></div></div>
-      </div>
-      <h3>(c) Compare with the production plan</h3>
-      <div class="grid2">
-        <div id="oq-c"></div>
-        <div id="chart-oq" class="chart"></div>
-      </div>
-      <div id="oq-d" class="why"></div>
     </section>
 
-  </div>
-
-  <div id="tools" hidden>
-    <h2 class="band">Production manager tools</h2>
-
-    <section class="card" id="sec-trace">
-      <h2><span class="num">5</span> Trace any number: how was it obtained, and why does it have that value?</h2>
-      <div class="inline">
-        <label>Plan <select id="tr-plan"></select></label>
-        <label>Month <select id="tr-month"></select></label>
+    <section class="three">
+      <div class="card pa3" data-step="3" id="card-bridge">
+        <h2><span class="stp c3">Step 3</span>Why we are below a perfect plan</h2>
+        <div id="bridge"></div>
+        <div class="math">Gap to perfect = best plan profit − our profit = p·(ΣL − L*) + h·(ΣI − I*), where L*, I* are the lost sales and stock of the plan that knew the demand.</div>
       </div>
-      <div id="tr-out" class="tgrid"></div>
+      <div class="card pa1" data-step="1" id="card-league">
+        <h2><span class="stp c1">Step 1</span><span class="stp c3">Step 3</span>Most accurate vs most profitable</h2>
+        <div class="scroll"><table id="league"></table></div>
+        <p class="note" id="league-note">Click a row to switch policy. MAPE ranks the forecasts (step 1); profit ranks the plans (step 3).</p>
+        <div class="math">MAD = (1/n)·Σ|fₜ − Aₜ| · MAPE = (100/n)·Σ|fₜ − Aₜ|/Aₜ</div>
+      </div>
+      <div class="card pa6" id="card-tor">
+        <h2><span class="stp c6">What if</span>Which assumption matters most</h2>
+        <div id="tornado"></div>
+        <p class="note">Profit change if each assumption moves on its own, with everything else as set now.</p>
+      </div>
     </section>
 
-    <section class="card" id="sec-whatif">
-      <h2><span class="num">6</span> What if one condition changes?</h2>
-      <p class="note">Change one thing and see every plan again: production, sales, lost sales, inventory, profit, cost of the forecast error and the warehouse.</p>
-      <div class="inline">
-        <label>Condition <select id="wi-cond"></select></label>
-        <label id="wi-month-l" hidden>Month <select id="wi-month"></select></label>
-        <label>New value <input type="number" id="wi-val" step="any"></label>
-        <span id="wi-now" class="note"></span>
-        <button type="button" id="btn-wi" class="ghost">Compare</button>
+    <section class="three">
+      <div class="card pa3" style="grid-column:span 2" data-step="3" id="card-ledger">
+        <h2><span class="stp c3">Step 3</span>Month by month</h2>
+        <div class="scroll"><table id="ledger"></table></div>
       </div>
-      <div id="wi-presets" class="chips"></div>
-      <div id="wi-out"></div>
+      <div class="card pa5" data-step="5" id="card-wh">
+        <h2><span class="stp c5">Open question</span>The same error in a warehouse</h2>
+        <div id="wh"></div>
+        <div class="lev"><label for="A">Setup cost per order <output id="o-A"></output></label><input type="range" id="A" min="100" max="1200" step="50"></div>
+        <div class="math">Q = √(2·A·D_f/h), Q* = √(2·A·Dₐ/h), C(Q) = hQ/2 + A·Dₐ/Q, Cost_W = n·[C(Q) − C(Q*)], C(Q)/C(Q*) = ½(Q/Q* + Q*/Q)</div>
+      </div>
     </section>
-
-    <section class="card" id="sec-sens">
-      <h2><span class="num">7</span> Sensitivity: how much do capacity and the buffer matter?</h2>
-      <div class="grid2 even">
-        <div><h3>Profit with actual demand as capacity changes (±20%)</h3><div id="chart-sens-cap" class="chart"></div></div>
-        <div><h3>Cost of the forecast error as the buffer p changes</h3><div id="chart-sens-buf" class="chart"></div></div>
-      </div>
-      <div id="sens-take" class="why"></div>
-    </section>
-
-    <section class="card" id="sec-next">
-      <h2><span class="num">8</span> Next production plan: what should the plant build?</h2>
-      <p class="note" id="nx-intro"></p>
-      <div class="inline">
-        <label>Forecast <select id="nx-method"></select></label>
-        <label>Months <input type="number" id="nx-h" min="2" max="24" step="1"></label>
-        <label>Stock on hand (units) <input type="number" id="nx-inv" value="0" min="0" step="1"></label>
-        <label>Buffer <select id="nx-bmode"><option value="hist">from history (critical fractile)</option><option value="manual">set by hand</option></select></label>
-        <label id="nx-p-l" hidden>p (%) <input type="number" id="nx-p" value="5" min="0" max="50" step="0.5"></label>
-        <button type="button" id="btn-nx" class="primary small">Make the plan</button>
-      </div>
-      <p class="takeaway" id="nx-take"></p>
-      <div id="tbl-nx"></div>
-      <div class="grid2">
-        <div><h3>Production against capacity</h3><div id="chart-nx" class="chart"></div></div>
-        <div><h3>Risk: the same plan if demand comes in different</h3><div id="tbl-nx-risk"></div></div>
-      </div>
-      <button type="button" id="btn-nx-csv" class="ghost" hidden>Download the production schedule (CSV)</button>
-    </section>
-
-<section class="card">
-      <h2>Download</h2>
-      <button type="button" id="btn-csv" class="ghost">Download all results of steps 1–4 (CSV)</button>
+    <section class="card pa7" id="card-assum">
+      <h2>Assumptions in force</h2>
+      <ul class="assum" id="assum"></ul>
+      <p class="note" id="src"></p>
     </section>
   </div>
-</main>
+  <div id="view-proj" class="main" hidden>
+    <section class="card pa1" id="p1"><h2><span class="stp c1">Step 1 · Forecast</span>Three forecasts against the actual demand</h2><p class="take" id="p1-take"></p>
+      <div class="pgrid"><div id="p1-chart"></div><div class="scroll" id="p1-tab"></div></div></section>
+    <section class="card pa2" id="p2"><h2><span class="stp c2">Step 2 · Plan</span>Production Xₜ of every plan</h2><p class="take" id="p2-take"></p>
+      <div class="pgrid"><div id="p2-chart"></div><div><div class="scroll" id="p2-tab"></div><div class="scroll" id="p2-tab2" style="margin-top:10px"></div></div></div></section>
+    <section class="card pa3" id="p3"><h2><span class="stp c3">Step 3 · Evaluate</span>Every plan against the actual demand</h2><p class="take" id="p3-take"></p>
+      <div class="pgrid"><div class="scroll" id="p3-tab"></div><div id="p3-chart"></div></div><div id="p3-why" class="pwhy"></div></section>
+    <section class="card pa4" id="p4"><h2><span class="stp c4">Step 4 · Improve</span>One change on one plan</h2><p class="take" id="p4-take"></p>
+      <div class="scroll" id="p4-tab"></div><div id="p4-why" class="pwhy"></div></section>
+    <section class="card pa5" id="p5"><h2><span class="stp c5">Open question</span>The same forecasts in an EOQ warehouse</h2><p class="take" id="p5-take"></p>
+      <div class="pgrid"><div><h3 class="ph">(a) Lot sizes</h3><div class="scroll" id="p5-a"></div><h3 class="ph">(b) Cost of the forecast error in the warehouse</h3><div class="scroll" id="p5-b"></div></div><div><h3 class="ph">C(Q) = hQ/2 + A·Dₐ/Q: flat near Q*</h3><div id="p5-curve"></div></div></div>
+      <div class="pgrid"><div><h3 class="ph">(c) Same forecasts, two decisions</h3><div class="scroll" id="p5-c"></div></div><div><h3 class="ph">Percent of each decision's best case (log scale)</h3><div id="p5-log"></div></div></div>
+      <div id="p5-d" class="pwhy"></div></section>
+  </div>
+  </main>
+</div>
 
-<footer class="wrap foot">
-  <p>Methods: double and triple exponential smoothing (Holt, Winters), a small feed-forward network, the aggregate planning LP
-  (solved here with a simplex method), month-by-month evaluation, the critical fractile p/(p+h), and EOQ.
-  Everything runs in your browser; your file is not uploaded anywhere. Built by Diego Bethancourth from the MFG 510 (Arizona State University) group project.</p>
-</footer>
+<div class="modal" id="mod-video" role="dialog" aria-modal="true" aria-labelledby="mv-t"><div class="box">
+  <h3 id="mv-t">How the control room works</h3>
+  <div class="vtabs" style="padding:0 0 10px"><button type="button" class="on" data-v="part1.mp4" data-p="poster.jpg">Part 1 · The project, every formula (12:51)</button><button type="button" data-v="part2.mp4" data-p="poster2.jpg">Part 2 · The control room and what-if (6:04)</button></div>
+  <video id="vid" controls preload="none" poster="poster.jpg"><source src="part1.mp4" type="video/mp4"></video>
+  <p class="note" id="vid-note">Notation, Steps 1–4 and the open question (a)–(d): each with its symbols, the formula, then the numbers.</p>
+  <button type="button" class="reset" data-close>Close</button></div></div>
+<div class="modal" id="mod-data" role="dialog" aria-modal="true" aria-labelledby="md-t"><div class="box">
+  <h3 id="md-t">Load your own data</h3>
+  <p>A CSV with one row per month, oldest first, and the columns <b>month,demand</b> (months like 2024-07). At least 4 years. Everything stays in your browser.</p>
+  <div class="drop"><label for="f-dem"><b>Demand history (required)</b></label><br><input type="file" id="f-dem" accept=".csv,.txt"></div>
+  <div class="drop"><label for="f-net"><b>Forecasts from your own model (optional)</b> · a CSV with one row per set-aside month and one column per method, for example <code>month,network,arima</code>. The network_forecast.csv from the course notebook works as it is. Each column becomes a policy you can click.</label><br><input type="file" id="f-net" accept=".csv,.txt"></div>
+  <div class="lev"><label for="f-h">Months set aside for the replay test <output id="o-fh">6</output></label><input type="range" id="f-h" min="3" max="12" step="1" value="6"></div>
+  <p class="note" id="f-msg"></p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="reset" id="f-go" style="width:auto;background:var(--mar);color:#fff;border-color:var(--mar)">Use this data</button><button type="button" class="reset" id="f-ex" style="width:auto">Back to the example (made-up data)</button><button type="button" class="reset" data-close style="width:auto">Close</button></div>
+</div></div>
+<div class="modal" id="mod-info" role="dialog" aria-modal="true" aria-labelledby="mi-t"><div class="box" style="width:min(560px,100%)">
+  <h3 id="mi-t"></h3><div id="mi-b"></div><button type="button" class="reset" data-close style="margin-top:10px">Close</button></div></div>
+<div class="tour" id="tour" hidden><h3 id="t-h"></h3><p id="t-p"></p><div class="nav"><span id="t-n"></span><button type="button" id="t-b">Back</button><button type="button" class="pri" id="t-f">Next</button><button type="button" id="t-x" aria-label="Close guide">✕</button></div></div>
 
-<script src="js/engine.js"></script>
-<script src="js/charts.js"></script>
-<script src="js/network.js"></script>
-<script src="js/app.js"></script>
+<script src="app.js"></script>
+
 </body>
 </html>
