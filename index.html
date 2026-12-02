@@ -54,7 +54,7 @@ select{font:15px Inter,sans-serif;padding:6px 8px;border-radius:8px;border:1px s
 .reset{border:1px solid var(--mar2);color:var(--mar2);background:none;border-radius:8px;padding:9px;font:600 14px Inter,sans-serif;cursor:pointer;width:100%}
 .main{display:flex;flex-direction:column;gap:16px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-.kpi{background:var(--card);border:0;border-radius:14px;padding:10px 14px;position:relative}
+.kpi{background:var(--card);border:0;border-radius:14px;padding:9px 12px;position:relative}
 .kpi .l{font-size:13px;color:var(--mut);font-weight:600}
 .kpi .fig-n{font-size:clamp(22px,2.2vw,30px);font-weight:700;line-height:1.1;white-space:nowrap}
 .kpi .d{font-size:12.5px;font-weight:600;white-space:nowrap}
@@ -124,11 +124,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .dot{width:10px;height:10px;border-radius:50%;flex:none}
 .ok .dot{background:#2f8f4e}.warn .dot{background:#d4a017}.alert .dot{background:#c0392b}.neu .dot{background:#7a8396}
 .qbtn{position:absolute;right:10px;top:8px;width:26px;height:26px;border-radius:50%;border:2px solid #1f4e8c;background:#fff;color:#1f4e8c;font:700 13px Inter,sans-serif;cursor:pointer;padding:0;min-height:0}
-.wid{display:block;margin:4px auto 0;width:100%;max-width:170px;height:92px}
+.wid{display:block;margin:2px auto 0;width:100%;max-width:150px;height:80px}
 .kpi .fig-n{font-size:clamp(22px,2vw,28px)}
 .ok .fig-n{color:#1d6b38}.warn .fig-n{color:#8a6100}.alert .fig-n{color:#a3271b}
-.kpi .tg{font-size:12.5px;color:var(--mut)}
-.kpi .need{font-size:12.5px;font-weight:700;margin-top:2px}
+.kpi .tg{font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi .need{font-size:12.5px;font-weight:700;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ico{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px}
 .chip{display:inline-flex;align-items:center;gap:6px}
 .chip .arr{font-weight:800}
@@ -149,7 +149,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 table.xt td{vertical-align:middle}
 table.xt tr{cursor:pointer}
 table.xt tr:hover td{background:rgba(255,255,255,.6)}
-.vtabs{display:flex;gap:8px;padding:12px max(1.5vw,16px) 0;flex-wrap:wrap}
+.vtabs{display:flex;gap:8px;padding:12px max(1.5vw,16px) 0;flex-wrap:wrap;align-items:center}
+.vsub{margin-left:auto;font-size:13px;color:var(--mut);text-align:right;max-width:46ch;line-height:1.35}
 .vtabs button{border:0;border-radius:10px;padding:10px 16px;font:700 14.5px Inter,sans-serif;cursor:pointer;background:#eceff5;color:#18151a;min-height:44px}
 .vtabs button.on{background:#18151a;color:#fff}
 .pgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:start;margin-top:6px}
@@ -205,7 +206,6 @@ table.hm td:hover{filter:brightness(.95)}
   <div class="ttl">
     <h1>Production Control Room</h1>
     <div class="t2"><strong>Diego Bethancourth</strong> &nbsp;&middot;&nbsp; Team: Daniela Rojas, Antonio Vallarino, Hunter Hattabaugh &nbsp;&middot;&nbsp; Professor: Dr. Hyunwoong Ko &nbsp;&middot;&nbsp; MFG 510 Manufacturing Systems Management, Group B &nbsp;&middot;&nbsp; Arizona State University</div>
-    <p id="sub">One product · move a lever and every number reacts</p>
   </div>
   <div class="acts">
     <div class="seg" role="tablist" aria-label="Mode">
@@ -217,7 +217,7 @@ table.hm td:hover{filter:brightness(.95)}
     <button type="button" class="tbtn gold" id="b-video">Watch the video</button>
   </div>
 </header>
-<nav class="vtabs" aria-label="View"><button type="button" id="v-board" class="on">Control board · one policy at a time</button><button type="button" id="v-proj">Compare all models · the project, step by step</button></nav>
+<nav class="vtabs" aria-label="View"><button type="button" id="v-board" class="on">Control board · one policy at a time</button><button type="button" id="v-proj">Compare all models · the project, step by step</button><span id="sub" class="vsub">One product · move a lever and every number reacts</span></nav>
 <nav class="steps" aria-label="Project steps">
   <button type="button" class="c1" data-go="1"><b>Step 1 · Forecast</b>How we predict demand (DES, TES, network)</button>
   <button type="button" class="c2" data-go="2"><b>Step 2 · Plan</b>What to make each month, within capacity</button>
